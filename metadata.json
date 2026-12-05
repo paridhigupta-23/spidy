@@ -1,0 +1,6 @@
+{
+  "name": "Spidy — Motion-Controlled 3D Spider-Man Game",
+  "description": "Full-stack 3D Spider-Man-inspired open-world action game with MediaPipe webcam hand controls, Temporal 1D CNN gesture recognition, living virtual pet room, and protected secret messages.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,49 +1,50 @@
-# Spidey's Little World 🕷️
+# Spidy — Motion-Controlled 3D Spider-Man Game & Virtual Pet World
 
-A mobile-friendly, retro pixel-art Spider-Man virtual pet game made with plain HTML, CSS and JavaScript.
+A full-stack, motion-controlled 3D Spider-Man-inspired open-world action game and living virtual pet experience upgraded from `paridhigupta-23/spidy`, preserving all 25 original secret messages and the original virtual pet features.
 
-## Features
-- Fit, athletic pixel-art Spider-Man character (not chubby!)
-- Feed him, let him rest, hang out and compliment him
-- Snack, energy and mood stats
-- Web coins and a room shop with unlockable decorations
-- Web-slinging mini-game: collect coins and dodge pigeons
-- Hidden affectionate/funny messages
-- Saves progress in browser localStorage
-- Responsive layout for mobile and desktop
+## Protected Feature: Original Secret Messages
+- `api/unlock-message.js` is preserved verbatim with all 25 original messages.
+- Secret code verification uses `process.env.SECRET_CODE` strictly on the server (never exposed in frontend code).
+- Preserves the `POST /api/unlock-message` contract (`{ code }` -> `{ messages }`) and one-by-one sequential message reading experience.
 
-## Run locally in VS Code
-1. Extract the ZIP file.
-2. Open the `spidey_pet_game` folder in VS Code.
-3. Open `index.html` in a browser.
-   - Recommended: install the **Live Server** extension in VS Code.
-   - Right-click `index.html` → **Open with Live Server**.
+## Core Features
+1. **3D Open World (Three.js)**
+   - Articulated multi-part 3D Spider-Man hero with procedural run, jump, web-swing, wall-climb, dash, and combat animations.
+   - Playable Midtown city with 16 multi-part skyscrapers, rooftop beacons, avenues, streetlamps, central plaza, spinning Web Coins, and patrolling Rogue Security Drones.
+   - Real pendulum web-swinging physics (attaches to building facades, transfers radial tension into tangential swing momentum, launches on release), wall climbing, and third-person chase camera.
+2. **Local Webcam Hand Controls (MediaPipe)**
+   - Runs 100% locally in the browser using `@mediapipe/tasks-vision` `HandLandmarker` (no webcam video leaves your device).
+   - Neutral-position calibration, EMA movement smoothing, dead zones, cooldowns, confidence gating, live skeleton preview, and one-click camera disable.
+   - Full keyboard + mouse controls and a quick Keyboard/Webcam toggle.
+3. **Temporal 1D CNN Gesture Recognition Pipeline**
+   - 7 gesture classes: `open_palm`, `closed_fist`, `punch`, `left_swipe`, `right_swipe`, `upward_move`, `downward_move`.
+   - In-app **Gesture Lab** for collecting real labelled webcam landmark sequences (persisted in IndexedDB with individual sample deletion and validated JSON export/import), preprocessing (`24` frames × `69` normalized pose + velocity features with missing-frame interpolation), disjoint stratified train/val/test splitting, async Temporal 1D CNN training (`Conv1D → ReLU → MaxPool1D → Conv1D → ReLU → GlobalAvgPool → Dense → Softmax`), Precision/Recall/F1 and 7×7 Confusion Matrix evaluation, and validated JSON weights export/import.
+   - Standalone CLI training script: `npm run train:cnn -- ml/dataset.json`.
+   - Honestly defaults to the MediaPipe rule-based recognizer until real user samples are collected and trained.
+4. **Living Virtual Pet Room & Shared Progression**
+   - Preserves Feeding, Resting, Playing, Complimenting, Hunger, Energy, Happiness, Mood, Affection, Personality, Web Coins, Room Themes (`classic`, `neon`, `comfy`, `comic`), and Decorations (`poster`, `plant`, `headphones`, `neon`, `comfy`, `comic`).
+   - Adds 3D patrol suits, web-fluid upgrades, Midtown Missions, Achievements, and unified player profiles.
+5. **Full-Stack Express + MongoDB Atlas Backend**
+   - Password hashing via Node `crypto.scrypt` + timing-safe comparison and signed Bearer tokens.
+   - Server-validated shop purchases, pet actions, gameplay rewards, missions, and achievements.
+   - Connects to MongoDB Atlas via `MONGODB_URI`, with automatic local JSON fallback (`data/spidy-store.json`) when running locally without credentials.
 
-No npm install or build step is required.
+## Environment Variables
+Copy `.env.example` to `.env` and configure:
+- `SECRET_CODE` — Required by `api/unlock-message.js` to unlock the 25 secret messages.
+- `MONGODB_URI` — MongoDB Atlas connection string (optional locally; falls back to local JSON store).
+- `JWT_SECRET` — Secret key for signing auth tokens (auto-generates ephemeral secret if omitted).
+- `CLIENT_ORIGIN` — Allowed frontend origin when deploying frontend and backend separately.
+- `VITE_API_BASE_URL` — Backend base URL for Vercel frontend deployments pointing to Render.
 
-## Deploy free with GitHub Pages
-1. Create a new GitHub repository, e.g. `spideys-little-world`.
-2. Upload `index.html`, `style.css`, and `script.js` to the repository root.
-3. Open **Settings → Pages**.
-4. Under Build and deployment, choose **Deploy from a branch**.
-5. Choose branch `main`, folder `/ (root)`, then Save.
-6. Wait for the published URL shown in the Pages section.
+## Local Development
+```bash
+npm install
+npm run dev
+```
+Open `http://localhost:3000`.
 
-## Or deploy with Vercel
-1. Push the three files to a GitHub repository.
-2. Sign in to Vercel and choose **Add New → Project**.
-3. Import the repository.
-4. Framework preset: **Other**; build command and output directory can be left blank for a static site.
-5. Deploy.
-
-## Personalise before gifting
-- Change `secretMessages` in `script.js` to add your own inside jokes and messages.
-- Change the page title and footer text in `index.html`.
-- The game saves data on the same browser/device using `localStorage`. It does not sync progress between devices and it has no login or backend.
-- A Google Fonts import is used for typography; if offline, the game falls back to system fonts.
-
-## Controls
-- Use the action buttons to feed, rest, play, or compliment Spidey.
-- In the mini-game, click/tap the game area or press Space to swing upward.
-- Collect gold web coins and avoid pigeons. Each run awards coins, including a small completion bonus.
-- Use web coins in the room shop to unlock room themes and decorations.
+## Deployment Architecture (Vercel + Render + MongoDB Atlas)
+- **Vercel (Frontend + Secret Messages Serverless API)**: Uses `vercel.json` to serve the Vite production bundle while keeping `/api/unlock-message` routed directly to `api/unlock-message.js`. Set `SECRET_CODE` and `VITE_API_BASE_URL` (pointing to your Render backend) in Vercel Project Settings.
+- **Render (Backend API)**: Uses `render.yaml` (`npm install && npm run build`, `npm start`). Set `MONGODB_URI`, `SECRET_CODE`, `JWT_SECRET`, and `CLIENT_ORIGIN` in Render Environment Variables.
+- **MongoDB Atlas (Database)**: Create a cluster, whitelist Render outbound IPs, and supply the connection string as `MONGODB_URI`.
